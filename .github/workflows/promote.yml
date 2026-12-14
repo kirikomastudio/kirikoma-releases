@@ -1,0 +1,40 @@
+# Runs once a day. Tells search engines about changed pages, records download counts,
+# and posts to Kirikoma's own Bluesky account if it is set up (Settings > Secrets and variables > Actions).
+name: promote
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: promote
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PROMOTE_STATE: state/promote.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: state
+          key: promote-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: promote-
+      - name: Download counts
+        run: python3 .github/promote.py stats
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Search engines (IndexNow)
+        if: always()
+        run: python3 .github/promote.py indexnow
+      - name: Bluesky
+        if: always()
+        run: python3 .github/promote.py bluesky
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
