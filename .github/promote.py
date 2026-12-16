@@ -139,7 +139,7 @@ def release_post(rels: list[dict], at: dt.datetime) -> dict | None:
 def choose(posts: list[dict], rels: list[dict], mine: list[dict], at: dt.datetime) -> dict | None:
     """A new release goes first. Otherwise the next unposted item, at least EVERY_DAYS after the last post. Never repeats."""
     texts = [p["text"] for p in mine]
-    r = release_post(rels, at)
+    r = release_post([x for x in rels if x["published_at"] > min((p["at"] for p in mine), default="9")], at)     # only releases newer than the first post
     if r and not any(r["key"] in t for t in texts):
         return r
     last = max((dt.datetime.fromisoformat(p["at"].replace("Z", "+00:00")) for p in mine), default=None)
