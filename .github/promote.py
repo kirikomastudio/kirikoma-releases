@@ -26,6 +26,9 @@ STATE = Path(os.environ.get("PROMOTE_STATE", "state/promote.json"))
 PDS = "https://bsky.social/xrpc/"
 EVERY_DAYS = 7
 RELEASE_DAYS = 3
+NAME = "Kirikoma（公式）"
+ABOUT = ("動画から絵コンテを作る Windows アプリ「Kirikoma」と、配信の「見どころ探し」（無料の試作）を、個人で開発しています。"
+         "お知らせは自動で投稿しています。\n" + SITE)
 
 
 def now() -> dt.datetime:
@@ -158,12 +161,12 @@ def bluesky() -> None:
         cur = page.get("cursor")
         if not cur or not page["records"]:
             break
-    label_as_bot(did, auth)
+    set_profile(did, auth)
     p = choose(json.loads((HERE / "posts.json").read_text(encoding="utf-8"))["posts"], releases(), mine, now())
     if not p:
         return say("Bluesky: nothing to post today")
     card = {"uri": p["url"], "title": p["title"], "description": p.get("desc", "Kirikoma — kirikoma.pages.dev")}
-    _, img = http(f"{SITE}/img/og-{p['lang']}.png", raw=True)
+    img = (HERE / p["image"]).read_bytes() if p.get("image") else http(f"{SITE}/img/og-{p['lang']}.png", raw=True)[1]
     card["thumb"] = http(PDS + "com.atproto.repo.uploadBlob", img, {**auth, "Content-Type": "image/png"})["blob"]
     rec = {"$type": "app.bsky.feed.post", "text": p["text"], "langs": [p["lang"]], "createdAt": now().isoformat().replace("+00:00", "Z"),
            "facets": facets(p["text"]), "embed": {"$type": "app.bsky.embed.external", "external": card}}
@@ -171,8 +174,8 @@ def bluesky() -> None:
     say("Bluesky: posted — " + p["text"][:40])
 
 
-def label_as_bot(did: str, auth: dict) -> None:
-    """Marks the account as automated, as Bluesky's guide for bots recommends."""
+def set_profile(did: str, auth: dict) -> None:
+    """Marks the account as automated, as Bluesky's guide for bots recommends. Fills in the name, text and icon only while the name is empty."""
     try:
         cur = http(PDS + f"com.atproto.repo.getRecord?repo={did}&collection=app.bsky.actor.profile&rkey=self", headers=auth)
     except urllib.error.HTTPError as e:
@@ -181,9 +184,15 @@ def label_as_bot(did: str, auth: dict) -> None:
         cur = {"value": {"$type": "app.bsky.actor.profile"}}
     v = cur["value"]
     vals = (v.get("labels") or {}).get("values", [])
-    if any(x.get("val") == "bot" for x in vals):
+    bot = any(x.get("val") == "bot" for x in vals)
+    if bot and v.get("displayName"):
         return
-    v["labels"] = {"$type": "com.atproto.label.defs#selfLabels", "values": vals + [{"val": "bot"}]}
+    if not bot:
+        v["labels"] = {"$type": "com.atproto.label.defs#selfLabels", "values": vals + [{"val": "bot"}]}
+    if not v.get("displayName"):
+        v["displayName"], v["description"] = NAME, v.get("description") or ABOUT
+        _, icon = http(SITE + "/icon.png", raw=True)
+        v["avatar"] = http(PDS + "com.atproto.repo.uploadBlob", icon, {**auth, "Content-Type": "image/png"})["blob"]
     body = {"repo": did, "collection": "app.bsky.actor.profile", "rkey": "self", "record": v}
     if cur.get("cid"):
         body["swapRecord"] = cur["cid"]
