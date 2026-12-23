@@ -138,7 +138,7 @@ def release_post(rels: list[dict], at: dt.datetime) -> dict | None:
 
 def choose(posts: list[dict], rels: list[dict], mine: list[dict], at: dt.datetime) -> dict | None:
     """A new release goes first. Otherwise the next unposted item, at least EVERY_DAYS after the last post. Never repeats."""
-    texts = [p["text"] for p in mine]
+    texts = [p["text"].replace("Kirikoma", "Etokoma") for p in mine]      # posts made before the rename count as the same text
     r = release_post([x for x in rels if x["published_at"] > min((p["at"] for p in mine), default="9")], at)     # only releases newer than the first post
     if r and not any(r["key"] in t for t in texts):
         return r
