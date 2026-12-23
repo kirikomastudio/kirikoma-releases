@@ -26,8 +26,8 @@ STATE = Path(os.environ.get("PROMOTE_STATE", "state/promote.json"))
 PDS = "https://bsky.social/xrpc/"
 EVERY_DAYS = 7
 RELEASE_DAYS = 3
-NAME = "Kirikoma（公式）"
-ABOUT = ("動画から絵コンテを作る Windows アプリ「Kirikoma」と、配信の「見どころ探し」（無料の試作）を、個人で開発しています。"
+NAME = "Etokoma（公式）"
+ABOUT = ("動画から絵コンテを作る Windows アプリ「Etokoma」と、配信の「見どころ探し」（無料の試作）を、個人で開発しています。"
          "お知らせは自動で投稿しています。\n" + SITE)
 
 
@@ -36,7 +36,7 @@ def now() -> dt.datetime:
 
 
 def http(url: str, data=None, headers: dict | None = None, raw: bool = False):
-    h = {"User-Agent": "kirikoma-promote", **(headers or {})}
+    h = {"User-Agent": "etokoma-promote", **(headers or {})}
     if data is not None and not isinstance(data, bytes):
         data = json.dumps(data, ensure_ascii=False).encode("utf-8")
         h.setdefault("Content-Type", "application/json; charset=utf-8")
@@ -131,8 +131,8 @@ def release_post(rels: list[dict], at: dt.datetime) -> dict | None:
         if dt.timedelta(0) <= at - t < dt.timedelta(days=RELEASE_DAYS):
             v = re.sub(r"^\D*", "", r["tag_name"])
             kind = "ベータ版" if r.get("prerelease") else "正式版"
-            return {"lang": "ja", "url": SITE + "/download", "title": f"Kirikoma v{v}", "key": f"v{v}（",
-                    "text": f"【Kirikoma 公式】v{v}（{kind}）を公開しました。動画から絵コンテを作る Windows アプリです。変更点とダウンロードはこちら。 #絵コンテ"}
+            return {"lang": "ja", "url": SITE + "/download", "title": f"Etokoma v{v}", "key": f"v{v}（",
+                    "text": f"【Etokoma 公式】v{v}（{kind}）を公開しました。動画から絵コンテを作る Windows アプリです。変更点とダウンロードはこちら。 #絵コンテ"}
     return None
 
 
@@ -165,7 +165,7 @@ def bluesky() -> None:
     p = choose(json.loads((HERE / "posts.json").read_text(encoding="utf-8"))["posts"], releases(), mine, now())
     if not p:
         return say("Bluesky: nothing to post today")
-    card = {"uri": p["url"], "title": p["title"], "description": p.get("desc", "Kirikoma — kirikoma.pages.dev")}
+    card = {"uri": p["url"], "title": p["title"], "description": p.get("desc", "Etokoma — kirikoma.pages.dev")}
     img = (HERE / p["image"]).read_bytes() if p.get("image") else http(f"{SITE}/img/og-{p['lang']}.png", raw=True)[1]
     card["thumb"] = http(PDS + "com.atproto.repo.uploadBlob", img, {**auth, "Content-Type": "image/png"})["blob"]
     rec = {"$type": "app.bsky.feed.post", "text": p["text"], "langs": [p["lang"]], "createdAt": now().isoformat().replace("+00:00", "Z"),
