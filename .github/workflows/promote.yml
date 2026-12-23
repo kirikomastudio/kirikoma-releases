@@ -1,5 +1,5 @@
 # Runs once a day. Tells search engines about changed pages, records download counts,
-# and posts to Kirikoma's own Bluesky account if it is set up (Settings > Secrets and variables > Actions).
+# and posts to Etokoma's own Bluesky account if it is set up (Settings > Secrets and variables > Actions).
 name: promote
 on:
   schedule:
