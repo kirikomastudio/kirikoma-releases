@@ -25,6 +25,7 @@ REPO = "kirikomastudio/kirikoma-releases"
 STATE = Path(os.environ.get("PROMOTE_STATE", "state/promote.json"))
 PDS = "https://bsky.social/xrpc/"
 EVERY_DAYS = 7
+DATED_DAYS = 3             # posts with a "from"/"until" date (announcements for a limited period) may come this soon after the last post
 RELEASE_DAYS = 3
 NAME = "Etokoma（公式）"
 ABOUT = ("動画から絵コンテを作る Windows アプリ「Etokoma」と、配信の「見どころ探し」（無料の試作）を、個人で開発しています。"
@@ -130,6 +131,9 @@ def release_post(rels: list[dict], at: dt.datetime) -> dict | None:
         t = dt.datetime.fromisoformat(r["published_at"].replace("Z", "+00:00"))
         if dt.timedelta(0) <= at - t < dt.timedelta(days=RELEASE_DAYS):
             v = re.sub(r"^\D*", "", r["tag_name"])
+            if r["tag_name"].startswith("limited-"):
+                return {"lang": "ja", "url": SITE + "/download", "title": f"【期間限定・全機能無料】Etokoma v{v}", "key": f"v{v}（",
+                        "text": f"【Etokoma 公式】期間限定・全機能無料版 v{v}（動画から絵コンテを作る Windows アプリ）を公開しました。2027年1月31日まで、解析・分離・文字起こしも含めて全部無料。登録も不要です。期間中に落とした版は、そのあとも使えます。 #絵コンテ #映像制作"}
             kind = "ベータ版" if r.get("prerelease") else "正式版"
             return {"lang": "ja", "url": SITE + "/download", "title": f"Etokoma v{v}", "key": f"v{v}（",
                     "text": f"【Etokoma 公式】v{v}（{kind}）を公開しました。動画から絵コンテを作る Windows アプリです。変更点とダウンロードはこちら。 #絵コンテ"}
@@ -143,9 +147,14 @@ def choose(posts: list[dict], rels: list[dict], mine: list[dict], at: dt.datetim
     if r and not any(r["key"] in t for t in texts):
         return r
     last = max((dt.datetime.fromisoformat(p["at"].replace("Z", "+00:00")) for p in mine), default=None)
-    if last and at - last < dt.timedelta(days=EVERY_DAYS) - dt.timedelta(hours=3):
+    gap = at - last if last else dt.timedelta(days=EVERY_DAYS)
+    day = (at + dt.timedelta(hours=9)).date().isoformat()               # dates in posts.json are Japan time
+    dated = next((p for p in posts if p.get("from") and p["from"] <= day <= p["until"] and p["text"] not in texts), None)
+    if dated and gap >= dt.timedelta(days=DATED_DAYS) - dt.timedelta(hours=3):
+        return dated
+    if gap < dt.timedelta(days=EVERY_DAYS) - dt.timedelta(hours=3):
         return None
-    return next((p for p in posts if p["text"] not in texts), None)
+    return next((p for p in posts if not p.get("from") and p["text"] not in texts), None)
 
 
 def bluesky() -> None:
