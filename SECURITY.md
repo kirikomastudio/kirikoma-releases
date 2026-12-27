@@ -5,6 +5,6 @@ Etokoma の脆弱性を見つけたら、公開の場（Issue など）に書く
 
 If you find a security problem in Etokoma, please report it privately to the contact below before posting it publicly.
 
-連絡先 / Contact: kirikomastudio@gmail.com
+連絡先 / Contact: etokomastudio@gmail.com
 
 対象は最新の版です。古い版は新しい版に更新してください。 / Only the latest version is supported.
