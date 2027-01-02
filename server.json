@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kirikomastudio/etokoma",
+  "title": "Etokoma",
+  "description": "Read, check and write storyboards made from your videos with the Etokoma app on your Windows PC.",
+  "version": "1.0.0",
+  "websiteUrl": "https://kirikoma.pages.dev/en/guide/ai",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/kirikomastudio/kirikoma-releases/releases/download/mcp-v1.0.0/etokoma-mcp-1.0.0.mcpb",
+      "fileSha256": "90dabcd53d6a7310abe3e389896c3899baf010e36abe43a6dda9b8d61ea19093",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
