@@ -1,0 +1,47 @@
+# Lists the Etokoma connector (server.json) in the official MCP Registry. Runs only when started by hand.
+# Publish the release that server.json points to first: the file is downloaded and its SHA-256 is compared before listing.
+# Based on https://modelcontextprotocol.io/registry/github-actions
+name: publish-mcp
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # proves to the registry that this repository's owner is publishing; no password or key is stored
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the released file
+        run: |
+          set -euo pipefail
+          url="$(jq -r '.packages[0].identifier' server.json)"
+          want="$(jq -r '.packages[0].fileSha256' server.json)"
+          curl --fail --location --silent --show-error --output connector.mcpb "$url"
+          echo "$want  connector.mcpb" | sha256sum --check
+          rm connector.mcpb
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+      - name: Get mcp-publisher and check its signature
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: Sign in to the registry
+        run: ./mcp-publisher login github-oidc
+      - name: Publish
+        run: ./mcp-publisher publish
