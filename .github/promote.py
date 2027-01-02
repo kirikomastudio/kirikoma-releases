@@ -91,10 +91,12 @@ def indexnow() -> None:
 
 # ---- Download counts ----
 def releases() -> list[dict]:
+    """Releases of the app. The connector for AI apps (tags mcp-v...) is not a new version of the app, so it is neither announced nor counted."""
     h = {"Accept": "application/vnd.github+json"}
     if os.environ.get("GITHUB_TOKEN"):
         h["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
-    return [r for r in http(f"https://api.github.com/repos/{REPO}/releases?per_page=100", headers=h) if not r.get("draft")]
+    return [r for r in http(f"https://api.github.com/repos/{REPO}/releases?per_page=100", headers=h)
+            if not r.get("draft") and not r["tag_name"].startswith("mcp-")]
 
 
 def counts(rels: list[dict]) -> dict:
